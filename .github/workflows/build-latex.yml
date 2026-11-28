@@ -1,4 +1,4 @@
-name: Build LaTeX Report
+name: Build LaTeX Reports
 
 on:
   push:
@@ -6,7 +6,9 @@ on:
       - main
     paths:
       - 'Progress_LaTeX/**'
+      - 'Final_LaTeX/**'
       - 'src/outputs/**'
+      - 'src/final_outputs/**'
       - '.github/workflows/build-latex.yml'
 
   pull_request:
@@ -24,21 +26,33 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Compile LaTeX
+      - name: Compile progress report
         uses: xu-cheng/latex-action@v3
         with:
           root_file: main.tex
           working_directory: Progress_LaTeX
 
-      - name: Upload PDF
+      - name: Compile final report
+        uses: xu-cheng/latex-action@v3
+        with:
+          root_file: main.tex
+          working_directory: Final_LaTeX
+
+      - name: Upload progress report PDF
         uses: actions/upload-artifact@v4
         with:
           name: latex-report
           path: Progress_LaTeX/main.pdf
 
-      - name: Commit compiled PDF
+      - name: Upload final report PDF
+        uses: actions/upload-artifact@v4
+        with:
+          name: latex-final-report
+          path: Final_LaTeX/main.pdf
+
+      - name: Commit compiled PDFs
         if: github.event_name == 'push'
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
-          commit_message: "Update compiled PDF [skip ci]"
-          file_pattern: Progress_LaTeX/main.pdf
+          commit_message: "Update compiled PDFs [skip ci]"
+          file_pattern: Progress_LaTeX/main.pdf Final_LaTeX/main.pdf
