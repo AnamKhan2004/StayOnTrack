@@ -1,0 +1,1176 @@
+{
+ "split": {
+  "n_train": 3539,
+  "n_test": 885,
+  "train_counts": [
+   1137,
+   635,
+   1767
+  ],
+  "test_counts": [
+   284,
+   159,
+   442
+  ],
+  "train_props": [
+   0.3213,
+   0.1794,
+   0.4993
+  ],
+  "test_props": [
+   0.3209,
+   0.1797,
+   0.4994
+  ]
+ },
+ "reproduce": {
+  "Stage 1|LogReg": [
+   0.5198,
+   0.5198
+  ],
+  "Stage 1|RandomForest": [
+   0.4941,
+   0.4941
+  ],
+  "Stage 1|GradBoost": [
+   0.5103,
+   0.5103
+  ],
+  "Stage 2|LogReg": [
+   0.6643,
+   0.6643
+  ],
+  "Stage 2|RandomForest": [
+   0.6838,
+   0.6838
+  ],
+  "Stage 2|GradBoost": [
+   0.6793,
+   0.6793
+  ],
+  "Stage 3|LogReg": [
+   0.701,
+   0.701
+  ],
+  "Stage 3|RandomForest": [
+   0.7148,
+   0.7148
+  ],
+  "Stage 3|GradBoost": [
+   0.7097,
+   0.7097
+  ]
+ },
+ "repeated_cv": [
+  {
+   "stage": "Stage 1",
+   "model": "LogReg",
+   "mean": 0.5308945198631521,
+   "std": 0.014276283378078597,
+   "n": 25
+  },
+  {
+   "stage": "Stage 1",
+   "model": "RandomForest",
+   "mean": 0.5262204814578392,
+   "std": 0.012348937975471876,
+   "n": 25
+  },
+  {
+   "stage": "Stage 1",
+   "model": "GradBoost",
+   "mean": 0.5289671787894461,
+   "std": 0.016775484875419307,
+   "n": 25
+  },
+  {
+   "stage": "Stage 1",
+   "model": "Majority",
+   "mean": 0.22202119191347436,
+   "std": 0.00016421790792263134,
+   "n": 25
+  },
+  {
+   "stage": "Stage 2",
+   "model": "LogReg",
+   "mean": 0.6776613432288915,
+   "std": 0.015185339933123466,
+   "n": 25
+  },
+  {
+   "stage": "Stage 2",
+   "model": "RandomForest",
+   "mean": 0.6864187267431011,
+   "std": 0.014399228789273766,
+   "n": 25
+  },
+  {
+   "stage": "Stage 2",
+   "model": "GradBoost",
+   "mean": 0.6843735649045068,
+   "std": 0.011482426102162591,
+   "n": 25
+  },
+  {
+   "stage": "Stage 2",
+   "model": "Majority",
+   "mean": 0.22202119191347436,
+   "std": 0.00016421790792263134,
+   "n": 25
+  },
+  {
+   "stage": "Stage 3",
+   "model": "LogReg",
+   "mean": 0.7082629629876416,
+   "std": 0.014377526618229589,
+   "n": 25
+  },
+  {
+   "stage": "Stage 3",
+   "model": "RandomForest",
+   "mean": 0.7191684591094223,
+   "std": 0.014880350905349941,
+   "n": 25
+  },
+  {
+   "stage": "Stage 3",
+   "model": "GradBoost",
+   "mean": 0.7130843355745589,
+   "std": 0.0157879917930113,
+   "n": 25
+  },
+  {
+   "stage": "Stage 3",
+   "model": "Majority",
+   "mean": 0.22202119191347436,
+   "std": 0.00016421790792263134,
+   "n": 25
+  }
+ ],
+ "feature_engineering": [
+  {
+   "stage": "Stage 2",
+   "model": "LogReg",
+   "n_new": 4,
+   "cv_base": 0.6776613432288915,
+   "cv_fe": 0.6814831642691368,
+   "cv_diff_mean": 0.0038218210402451726,
+   "cv_diff_std": 0.005922327611857764,
+   "test_base": 0.6642827857925245,
+   "test_fe": 0.6716368414138921,
+   "test_fe_dropout_recall": 0.6690140845070423
+  },
+  {
+   "stage": "Stage 2",
+   "model": "GradBoost",
+   "n_new": 4,
+   "cv_base": 0.6843735649045068,
+   "cv_fe": 0.6842006750265113,
+   "cv_diff_mean": -0.00017288987799541912,
+   "cv_diff_std": 0.009121233036794579,
+   "test_base": 0.6792926906913,
+   "test_fe": 0.6665327508571792,
+   "test_fe_dropout_recall": 0.6514084507042254
+  },
+  {
+   "stage": "Stage 3",
+   "model": "LogReg",
+   "n_new": 11,
+   "cv_base": 0.7082629629876416,
+   "cv_fe": 0.713047170205633,
+   "cv_diff_mean": 0.004784207217991407,
+   "cv_diff_std": 0.005955134071095503,
+   "test_base": 0.7010192072125925,
+   "test_fe": 0.6916524824149457,
+   "test_fe_dropout_recall": 0.6795774647887324
+  },
+  {
+   "stage": "Stage 3",
+   "model": "GradBoost",
+   "n_new": 11,
+   "cv_base": 0.7130843355745589,
+   "cv_fe": 0.7167881283936124,
+   "cv_diff_mean": 0.003703792819053535,
+   "cv_diff_std": 0.011929412375315598,
+   "test_base": 0.7096574179242823,
+   "test_fe": 0.6895507102846313,
+   "test_fe_dropout_recall": 0.6901408450704225
+  }
+ ],
+ "ablation_stage3": [
+  {
+   "group": "Demographics",
+   "n_features": 6,
+   "alone": 0.4545087727363642,
+   "without": 0.7112141396413555,
+   "drop": -0.004592073825214649
+  },
+  {
+   "group": "Application / course",
+   "n_features": 4,
+   "alone": 0.48267226521043255,
+   "without": 0.7054252140107506,
+   "drop": 0.0011968518053901978
+  },
+  {
+   "group": "Prior education",
+   "n_features": 3,
+   "alone": 0.43033764175259054,
+   "without": 0.708139703265278,
+   "drop": -0.0015176374491371325
+  },
+  {
+   "group": "Parents",
+   "n_features": 4,
+   "alone": 0.3892292432878359,
+   "without": 0.7113628791733075,
+   "drop": -0.0047408133571666955
+  },
+  {
+   "group": "Scholarship",
+   "n_features": 1,
+   "alone": 0.34897103427044796,
+   "without": 0.708000381692637,
+   "drop": -0.0013783158764961723
+  },
+  {
+   "group": "Macro-economic",
+   "n_features": 3,
+   "alone": 0.3253038055359635,
+   "without": 0.7063711760789253,
+   "drop": 0.00025088973721554275
+  },
+  {
+   "group": "Payment status",
+   "n_features": 2,
+   "alone": 0.43851413022117336,
+   "without": 0.6914032079525313,
+   "drop": 0.015218857863609547
+  },
+  {
+   "group": "Sem 1 units approved",
+   "n_features": 1,
+   "alone": 0.5905003474761624,
+   "without": 0.7054298564222805,
+   "drop": 0.0011922093938603329
+  },
+  {
+   "group": "Sem 1 grade",
+   "n_features": 1,
+   "alone": 0.5300324991829258,
+   "without": 0.7113492797408244,
+   "drop": -0.00472721392468356
+  },
+  {
+   "group": "Sem 1 other units",
+   "n_features": 4,
+   "alone": 0.4992733861343268,
+   "without": 0.711932841616713,
+   "drop": -0.005310775800572154
+  },
+  {
+   "group": "Sem 2 units approved",
+   "n_features": 1,
+   "alone": 0.6292825104441446,
+   "without": 0.6941968130449804,
+   "drop": 0.012425252771160467
+  },
+  {
+   "group": "Sem 2 grade",
+   "n_features": 1,
+   "alone": 0.5756296801645655,
+   "without": 0.7114394558658429,
+   "drop": -0.004817390049702053
+  },
+  {
+   "group": "Sem 2 other units",
+   "n_features": 4,
+   "alone": 0.5321555313029591,
+   "without": 0.7069960991232155,
+   "drop": -0.00037403330707463933
+  }
+ ],
+ "ablation_full": 0.7066220658161408,
+ "imbalance": [
+  {
+   "stage": "Stage 1",
+   "model": "LogReg",
+   "variant": "class weights",
+   "cv_macro_f1": 0.5326350433278404,
+   "macro_f1": 0.5198073009733382,
+   "dropout_recall": 0.5633802816901409,
+   "dropout_precision": 0.6037735849056604,
+   "enrolled_recall": 0.46540880503144655,
+   "graduate_recall": 0.5656108597285068
+  },
+  {
+   "stage": "Stage 1",
+   "model": "LogReg",
+   "variant": "none",
+   "cv_macro_f1": 0.5165298460057821,
+   "macro_f1": 0.4702333428906584,
+   "dropout_recall": 0.5704225352112676,
+   "dropout_precision": 0.5704225352112676,
+   "enrolled_recall": 0.10062893081761007,
+   "graduate_recall": 0.7714932126696833
+  },
+  {
+   "stage": "Stage 1",
+   "model": "LogReg",
+   "variant": "SMOTE",
+   "cv_macro_f1": 0.5298731477502776,
+   "macro_f1": 0.4992953664298468,
+   "dropout_recall": 0.545774647887324,
+   "dropout_precision": 0.5827067669172933,
+   "enrolled_recall": 0.41509433962264153,
+   "graduate_recall": 0.5610859728506787
+  },
+  {
+   "stage": "Stage 1",
+   "model": "GradBoost",
+   "variant": "class weights",
+   "cv_macro_f1": 0.5376558952325877,
+   "macro_f1": 0.5103068180105916,
+   "dropout_recall": 0.5422535211267606,
+   "dropout_precision": 0.5724907063197026,
+   "enrolled_recall": 0.4339622641509434,
+   "graduate_recall": 0.581447963800905
+  },
+  {
+   "stage": "Stage 1",
+   "model": "GradBoost",
+   "variant": "none",
+   "cv_macro_f1": 0.49471476629822025,
+   "macro_f1": 0.49713083727837476,
+   "dropout_recall": 0.5528169014084507,
+   "dropout_precision": 0.5508771929824562,
+   "enrolled_recall": 0.16352201257861634,
+   "graduate_recall": 0.7828054298642534
+  },
+  {
+   "stage": "Stage 1",
+   "model": "GradBoost",
+   "variant": "SMOTE",
+   "cv_macro_f1": 0.5206851731880451,
+   "macro_f1": 0.4907968185648152,
+   "dropout_recall": 0.5316901408450704,
+   "dropout_precision": 0.5471014492753623,
+   "enrolled_recall": 0.20754716981132076,
+   "graduate_recall": 0.7307692307692307
+  },
+  {
+   "stage": "Stage 2",
+   "model": "LogReg",
+   "variant": "class weights",
+   "cv_macro_f1": 0.6816787979089796,
+   "macro_f1": 0.6642827857925245,
+   "dropout_recall": 0.6584507042253521,
+   "dropout_precision": 0.8025751072961373,
+   "enrolled_recall": 0.5849056603773585,
+   "graduate_recall": 0.7760180995475113
+  },
+  {
+   "stage": "Stage 2",
+   "model": "LogReg",
+   "variant": "none",
+   "cv_macro_f1": 0.6454127703232553,
+   "macro_f1": 0.6472171771237192,
+   "dropout_recall": 0.75,
+   "dropout_precision": 0.7859778597785978,
+   "enrolled_recall": 0.27044025157232704,
+   "graduate_recall": 0.9072398190045249
+  },
+  {
+   "stage": "Stage 2",
+   "model": "LogReg",
+   "variant": "SMOTE",
+   "cv_macro_f1": 0.6758123783746511,
+   "macro_f1": 0.6616405352311057,
+   "dropout_recall": 0.6795774647887324,
+   "dropout_precision": 0.7877551020408163,
+   "enrolled_recall": 0.559748427672956,
+   "graduate_recall": 0.7692307692307693
+  },
+  {
+   "stage": "Stage 2",
+   "model": "GradBoost",
+   "variant": "class weights",
+   "cv_macro_f1": 0.6957833890845163,
+   "macro_f1": 0.6792926906913,
+   "dropout_recall": 0.6690140845070423,
+   "dropout_precision": 0.811965811965812,
+   "enrolled_recall": 0.6289308176100629,
+   "graduate_recall": 0.7760180995475113
+  },
+  {
+   "stage": "Stage 2",
+   "model": "GradBoost",
+   "variant": "none",
+   "cv_macro_f1": 0.6583919232102852,
+   "macro_f1": 0.6347436304132374,
+   "dropout_recall": 0.7359154929577465,
+   "dropout_precision": 0.7712177121771218,
+   "enrolled_recall": 0.2641509433962264,
+   "graduate_recall": 0.8936651583710408
+  },
+  {
+   "stage": "Stage 2",
+   "model": "GradBoost",
+   "variant": "SMOTE",
+   "cv_macro_f1": 0.6813986627259029,
+   "macro_f1": 0.6479524527193975,
+   "dropout_recall": 0.6936619718309859,
+   "dropout_precision": 0.7911646586345381,
+   "enrolled_recall": 0.34591194968553457,
+   "graduate_recall": 0.8846153846153846
+  },
+  {
+   "stage": "Stage 3",
+   "model": "LogReg",
+   "variant": "class weights",
+   "cv_macro_f1": 0.7160733773975324,
+   "macro_f1": 0.7010192072125925,
+   "dropout_recall": 0.6830985915492958,
+   "dropout_precision": 0.8220338983050848,
+   "enrolled_recall": 0.6666666666666666,
+   "graduate_recall": 0.7963800904977375
+  },
+  {
+   "stage": "Stage 3",
+   "model": "LogReg",
+   "variant": "none",
+   "cv_macro_f1": 0.688882991162505,
+   "macro_f1": 0.689429440852035,
+   "dropout_recall": 0.75,
+   "dropout_precision": 0.8007518796992481,
+   "enrolled_recall": 0.3584905660377358,
+   "graduate_recall": 0.9321266968325792
+  },
+  {
+   "stage": "Stage 3",
+   "model": "LogReg",
+   "variant": "SMOTE",
+   "cv_macro_f1": 0.7116772574383248,
+   "macro_f1": 0.6886747394964795,
+   "dropout_recall": 0.7007042253521126,
+   "dropout_precision": 0.8089430894308943,
+   "enrolled_recall": 0.610062893081761,
+   "graduate_recall": 0.7873303167420814
+  },
+  {
+   "stage": "Stage 3",
+   "model": "GradBoost",
+   "variant": "class weights",
+   "cv_macro_f1": 0.724484754558473,
+   "macro_f1": 0.7096574179242823,
+   "dropout_recall": 0.704225352112676,
+   "dropout_precision": 0.8403361344537815,
+   "enrolled_recall": 0.6918238993710691,
+   "graduate_recall": 0.7828054298642534
+  },
+  {
+   "stage": "Stage 3",
+   "model": "GradBoost",
+   "variant": "none",
+   "cv_macro_f1": 0.6969196439078331,
+   "macro_f1": 0.6788590923322704,
+   "dropout_recall": 0.721830985915493,
+   "dropout_precision": 0.779467680608365,
+   "enrolled_recall": 0.3836477987421384,
+   "graduate_recall": 0.9095022624434389
+  },
+  {
+   "stage": "Stage 3",
+   "model": "GradBoost",
+   "variant": "SMOTE",
+   "cv_macro_f1": 0.7051138236062903,
+   "macro_f1": 0.6870642701525055,
+   "dropout_recall": 0.721830985915493,
+   "dropout_precision": 0.7884615384615384,
+   "enrolled_recall": 0.44025157232704404,
+   "graduate_recall": 0.8846153846153846
+  }
+ ],
+ "threshold": [
+  {
+   "stage": "Stage 1",
+   "setting": "default (w=1)",
+   "w": 1.0,
+   "macro_f1": 0.5103068180105916,
+   "dropout_recall": 0.5422535211267606,
+   "dropout_precision": 0.5724907063197026,
+   "enrolled_recall": 0.4339622641509434,
+   "graduate_recall": 0.581447963800905
+  },
+  {
+   "stage": "Stage 1",
+   "setting": "best OOF macro F1",
+   "w": 1.0,
+   "macro_f1": 0.5103068180105916,
+   "dropout_recall": 0.5422535211267606,
+   "dropout_precision": 0.5724907063197026,
+   "enrolled_recall": 0.4339622641509434,
+   "graduate_recall": 0.581447963800905
+  },
+  {
+   "stage": "Stage 1",
+   "setting": "OOF dropout recall >= .80",
+   "w": 2.2,
+   "macro_f1": 0.4623522495044308,
+   "dropout_recall": 0.8380281690140845,
+   "dropout_precision": 0.4490566037735849,
+   "enrolled_recall": 0.1761006289308176,
+   "graduate_recall": 0.46153846153846156
+  },
+  {
+   "stage": "Stage 2",
+   "setting": "default (w=1)",
+   "w": 1.0,
+   "macro_f1": 0.6792926906913,
+   "dropout_recall": 0.6690140845070423,
+   "dropout_precision": 0.811965811965812,
+   "enrolled_recall": 0.6289308176100629,
+   "graduate_recall": 0.7760180995475113
+  },
+  {
+   "stage": "Stage 2",
+   "setting": "best OOF macro F1",
+   "w": 1.0,
+   "macro_f1": 0.6792926906913,
+   "dropout_recall": 0.6690140845070423,
+   "dropout_precision": 0.811965811965812,
+   "enrolled_recall": 0.6289308176100629,
+   "graduate_recall": 0.7760180995475113
+  },
+  {
+   "stage": "Stage 2",
+   "setting": "OOF dropout recall >= .80",
+   "w": 2.2,
+   "macro_f1": 0.6436480221475718,
+   "dropout_recall": 0.8169014084507042,
+   "dropout_precision": 0.6763848396501457,
+   "enrolled_recall": 0.4025157232704403,
+   "graduate_recall": 0.7375565610859729
+  },
+  {
+   "stage": "Stage 3",
+   "setting": "default (w=1)",
+   "w": 1.0,
+   "macro_f1": 0.7096574179242823,
+   "dropout_recall": 0.704225352112676,
+   "dropout_precision": 0.8403361344537815,
+   "enrolled_recall": 0.6918238993710691,
+   "graduate_recall": 0.7828054298642534
+  },
+  {
+   "stage": "Stage 3",
+   "setting": "best OOF macro F1",
+   "w": 0.9,
+   "macro_f1": 0.6987396877610692,
+   "dropout_recall": 0.6725352112676056,
+   "dropout_precision": 0.8377192982456141,
+   "enrolled_recall": 0.6918238993710691,
+   "graduate_recall": 0.7828054298642534
+  },
+  {
+   "stage": "Stage 3",
+   "setting": "OOF dropout recall >= .80",
+   "w": 1.8,
+   "macro_f1": 0.6826782162689892,
+   "dropout_recall": 0.7640845070422535,
+   "dropout_precision": 0.7406143344709898,
+   "enrolled_recall": 0.5534591194968553,
+   "graduate_recall": 0.7624434389140271
+  }
+ ],
+ "errors": {
+  "Stage 1": {
+   "confusion": [
+    [
+     154,
+     64,
+     66
+    ],
+    [
+     40,
+     69,
+     50
+    ],
+    [
+     75,
+     110,
+     257
+    ]
+   ],
+   "accuracy": 0.5423728813559322,
+   "mean_conf_correct": 0.591541443468354,
+   "mean_conf_wrong": 0.5132638473397204,
+   "n_wrong": 405,
+   "n_wrong_conf_ge_80": 4,
+   "n_conf_ge_80": 34,
+   "acc_conf_ge_80": 0.8823529411764706,
+   "frac_errors_involving_enrolled": 0.6518518518518519
+  },
+  "Stage 2": {
+   "confusion": [
+    [
+     190,
+     62,
+     32
+    ],
+    [
+     27,
+     100,
+     32
+    ],
+    [
+     17,
+     82,
+     343
+    ]
+   ],
+   "accuracy": 0.7152542372881356,
+   "mean_conf_correct": 0.7308251170704506,
+   "mean_conf_wrong": 0.5994098235393405,
+   "n_wrong": 252,
+   "n_wrong_conf_ge_80": 18,
+   "n_conf_ge_80": 267,
+   "acc_conf_ge_80": 0.9325842696629213,
+   "frac_errors_involving_enrolled": 0.8055555555555556
+  },
+  "Stage 3": {
+   "confusion": [
+    [
+     200,
+     58,
+     26
+    ],
+    [
+     24,
+     110,
+     25
+    ],
+    [
+     14,
+     82,
+     346
+    ]
+   ],
+   "accuracy": 0.7412429378531074,
+   "mean_conf_correct": 0.7772770492650173,
+   "mean_conf_wrong": 0.6305927321232092,
+   "n_wrong": 229,
+   "n_wrong_conf_ge_80": 26,
+   "n_conf_ge_80": 367,
+   "acc_conf_ge_80": 0.9291553133514986,
+   "frac_errors_involving_enrolled": 0.8253275109170306
+  }
+ },
+ "profiles_stage3": {
+  "Enrolled correct": {
+   "Curricular units 1st sem (approved)": 4.0636363636363635,
+   "Curricular units 2nd sem (approved)": 3.8636363636363638,
+   "Curricular units 2nd sem (grade)": 11.613342024181819,
+   "Curricular units 2nd sem (without evaluations)": 0.2,
+   "Tuition fees up to date": 0.9636363636363636,
+   "Age at enrollment": 22.418181818181818,
+   "Admission grade": 125.29272727272726,
+   "Scholarship holder": 0.12727272727272726,
+   "n": 110
+  },
+  "Enrolled -> Graduate": {
+   "Curricular units 1st sem (approved)": 5.8,
+   "Curricular units 2nd sem (approved)": 5.92,
+   "Curricular units 2nd sem (grade)": 11.4885281384,
+   "Curricular units 2nd sem (without evaluations)": 0.04,
+   "Tuition fees up to date": 1.0,
+   "Age at enrollment": 19.72,
+   "Admission grade": 126.176,
+   "Scholarship holder": 0.36,
+   "n": 25
+  },
+  "Enrolled -> Dropout": {
+   "Curricular units 1st sem (approved)": 2.7916666666666665,
+   "Curricular units 2nd sem (approved)": 1.7916666666666667,
+   "Curricular units 2nd sem (grade)": 7.710069444583333,
+   "Curricular units 2nd sem (without evaluations)": 0.625,
+   "Tuition fees up to date": 0.8333333333333334,
+   "Age at enrollment": 24.166666666666668,
+   "Admission grade": 127.05833333333334,
+   "Scholarship holder": 0.125,
+   "n": 24
+  },
+  "Dropout correct": {
+   "Curricular units 1st sem (approved)": 1.715,
+   "Curricular units 2nd sem (approved)": 0.96,
+   "Curricular units 2nd sem (grade)": 3.88574642865,
+   "Curricular units 2nd sem (without evaluations)": 0.38,
+   "Tuition fees up to date": 0.55,
+   "Age at enrollment": 27.23,
+   "Admission grade": 124.98900000000002,
+   "Scholarship holder": 0.055,
+   "n": 200
+  },
+  "Dropout missed (-> Enrolled/Graduate)": {
+   "Curricular units 1st sem (approved)": 4.357142857142857,
+   "Curricular units 2nd sem (approved)": 4.285714285714286,
+   "Curricular units 2nd sem (grade)": 11.495332388214285,
+   "Curricular units 2nd sem (without evaluations)": 0.23809523809523808,
+   "Tuition fees up to date": 0.9642857142857143,
+   "Age at enrollment": 23.333333333333332,
+   "Admission grade": 126.89285714285717,
+   "Scholarship holder": 0.09523809523809523,
+   "n": 84
+  },
+  "Graduate correct": {
+   "Curricular units 1st sem (approved)": 6.65606936416185,
+   "Curricular units 2nd sem (approved)": 6.595375722543353,
+   "Curricular units 2nd sem (grade)": 13.131685257080926,
+   "Curricular units 2nd sem (without evaluations)": 0.05491329479768786,
+   "Tuition fees up to date": 0.9971098265895953,
+   "Age at enrollment": 21.73699421965318,
+   "Admission grade": 130.02485549132948,
+   "Scholarship holder": 0.430635838150289,
+   "n": 346
+  },
+  "Graduate -> Enrolled": {
+   "Curricular units 1st sem (approved)": 5.2317073170731705,
+   "Curricular units 2nd sem (approved)": 5.0,
+   "Curricular units 2nd sem (grade)": 11.751364692195123,
+   "Curricular units 2nd sem (without evaluations)": 0.17073170731707318,
+   "Tuition fees up to date": 1.0,
+   "Age at enrollment": 22.609756097560975,
+   "Admission grade": 125.79634146341465,
+   "Scholarship holder": 0.08536585365853659,
+   "n": 82
+  }
+ },
+ "profiles_stage2": {
+  "Dropout correct": {
+   "Curricular units 1st sem (approved)": 1.5052631578947369,
+   "Tuition fees up to date": 0.5210526315789473,
+   "Age at enrollment": 27.55263157894737,
+   "Admission grade": 124.8057894736842,
+   "Scholarship holder": 0.042105263157894736,
+   "n": 190
+  },
+  "Dropout missed": {
+   "Curricular units 1st sem (approved)": 4.5,
+   "Tuition fees up to date": 0.9787234042553191,
+   "Age at enrollment": 23.095744680851062,
+   "Admission grade": 127.06063829787239,
+   "Scholarship holder": 0.11702127659574468,
+   "n": 94
+  },
+  "Graduate correct": {
+   "Curricular units 1st sem (approved)": 6.801749271137027,
+   "Tuition fees up to date": 0.9970845481049563,
+   "Age at enrollment": 21.892128279883384,
+   "Admission grade": 130.1609329446064,
+   "Scholarship holder": 0.43731778425655976,
+   "n": 343
+  },
+  "Graduate -> Dropout (false alarm)": {
+   "Curricular units 1st sem (approved)": 4.470588235294118,
+   "Tuition fees up to date": 0.5882352941176471,
+   "Age at enrollment": 23.0,
+   "Admission grade": 128.52941176470588,
+   "Scholarship holder": 0.29411764705882354,
+   "n": 17
+  }
+ },
+ "by_course": [
+  {
+   "Course": 9853,
+   "n": 34.0,
+   "acc": 0.618,
+   "dropout_rate": 0.382,
+   "enrolled_rate": 0.382
+  },
+  {
+   "Course": 171,
+   "n": 40.0,
+   "acc": 0.625,
+   "dropout_rate": 0.375,
+   "enrolled_rate": 0.25
+  },
+  {
+   "Course": 9119,
+   "n": 37.0,
+   "acc": 0.676,
+   "dropout_rate": 0.649,
+   "enrolled_rate": 0.297
+  },
+  {
+   "Course": 9147,
+   "n": 78.0,
+   "acc": 0.679,
+   "dropout_rate": 0.321,
+   "enrolled_rate": 0.218
+  },
+  {
+   "Course": 9070,
+   "n": 52.0,
+   "acc": 0.692,
+   "dropout_rate": 0.231,
+   "enrolled_rate": 0.192
+  },
+  {
+   "Course": 9085,
+   "n": 60.0,
+   "acc": 0.7,
+   "dropout_rate": 0.183,
+   "enrolled_rate": 0.2
+  },
+  {
+   "Course": 9991,
+   "n": 51.0,
+   "acc": 0.706,
+   "dropout_rate": 0.451,
+   "enrolled_rate": 0.235
+  },
+  {
+   "Course": 9254,
+   "n": 54.0,
+   "acc": 0.741,
+   "dropout_rate": 0.333,
+   "enrolled_rate": 0.167
+  },
+  {
+   "Course": 9670,
+   "n": 55.0,
+   "acc": 0.764,
+   "dropout_rate": 0.455,
+   "enrolled_rate": 0.218
+  },
+  {
+   "Course": 9773,
+   "n": 64.0,
+   "acc": 0.766,
+   "dropout_rate": 0.297,
+   "enrolled_rate": 0.078
+  },
+  {
+   "Course": 9130,
+   "n": 26.0,
+   "acc": 0.769,
+   "dropout_rate": 0.538,
+   "enrolled_rate": 0.192
+  },
+  {
+   "Course": 9238,
+   "n": 64.0,
+   "acc": 0.781,
+   "dropout_rate": 0.156,
+   "enrolled_rate": 0.188
+  },
+  {
+   "Course": 8014,
+   "n": 50.0,
+   "acc": 0.82,
+   "dropout_rate": 0.36,
+   "enrolled_rate": 0.06
+  },
+  {
+   "Course": 9003,
+   "n": 39.0,
+   "acc": 0.821,
+   "dropout_rate": 0.487,
+   "enrolled_rate": 0.154
+  },
+  {
+   "Course": 9500,
+   "n": 159.0,
+   "acc": 0.824,
+   "dropout_rate": 0.176,
+   "enrolled_rate": 0.107
+  }
+ ],
+ "perm_importance": {
+  "Stage 1": {
+   "Age at enrollment": 0.0368,
+   "Scholarship holder": 0.0288,
+   "Course": 0.0251,
+   "Unemployment rate": 0.0142,
+   "Mother's occupation": 0.0126,
+   "Gender": 0.012,
+   "Father's occupation": 0.0079,
+   "Previous qualification": 0.0072
+  },
+  "Stage 2": {
+   "Curricular units 1st sem (approved)": 0.2033,
+   "Tuition fees up to date": 0.0596,
+   "Curricular units 1st sem (grade)": 0.0271,
+   "Curricular units 1st sem (evaluations)": 0.0239,
+   "Curricular units 1st sem (enrolled)": 0.0218,
+   "Age at enrollment": 0.0206,
+   "Mother's occupation": 0.0119,
+   "Scholarship holder": 0.0099
+  },
+  "Stage 3": {
+   "Curricular units 2nd sem (approved)": 0.2135,
+   "Tuition fees up to date": 0.0548,
+   "Curricular units 1st sem (approved)": 0.0472,
+   "Curricular units 2nd sem (evaluations)": 0.0197,
+   "Course": 0.0158,
+   "Curricular units 2nd sem (enrolled)": 0.0146,
+   "Curricular units 2nd sem (grade)": 0.0144,
+   "Curricular units 1st sem (evaluations)": 0.0128
+  }
+ },
+ "calibration": {
+  "Stage 1": {
+   "ece_dropout": 0.02794991044050155
+  },
+  "Stage 2": {
+   "ece_dropout": 0.023382952591321178
+  },
+  "Stage 3": {
+   "ece_dropout": 0.029062245855155766
+  }
+ },
+ "fairness": [
+  {
+   "stage": "Stage 1",
+   "attribute": "Gender",
+   "group": "female",
+   "n": 570,
+   "base_dropout_rate": 0.244,
+   "dropout_recall": 0.424,
+   "dropout_flag_fpr": 0.146,
+   "flagged_rate": 0.214,
+   "accuracy": 0.556
+  },
+  {
+   "stage": "Stage 1",
+   "attribute": "Gender",
+   "group": "male",
+   "n": 315,
+   "base_dropout_rate": 0.46,
+   "dropout_recall": 0.655,
+   "dropout_flag_fpr": 0.306,
+   "flagged_rate": 0.467,
+   "accuracy": 0.517
+  },
+  {
+   "stage": "Stage 1",
+   "attribute": "Scholarship",
+   "group": "no",
+   "n": 680,
+   "base_dropout_rate": 0.39,
+   "dropout_recall": 0.574,
+   "dropout_flag_fpr": 0.272,
+   "flagged_rate": 0.39,
+   "accuracy": 0.476
+  },
+  {
+   "stage": "Stage 1",
+   "attribute": "Scholarship",
+   "group": "yes",
+   "n": 205,
+   "base_dropout_rate": 0.093,
+   "dropout_recall": 0.105,
+   "dropout_flag_fpr": 0.011,
+   "flagged_rate": 0.02,
+   "accuracy": 0.761
+  },
+  {
+   "stage": "Stage 1",
+   "attribute": "Age",
+   "group": "20-24",
+   "n": 278,
+   "base_dropout_rate": 0.263,
+   "dropout_recall": 0.425,
+   "dropout_flag_fpr": 0.141,
+   "flagged_rate": 0.216,
+   "accuracy": 0.464
+  },
+  {
+   "stage": "Stage 1",
+   "attribute": "Age",
+   "group": "<=19",
+   "n": 373,
+   "base_dropout_rate": 0.22,
+   "dropout_recall": 0.159,
+   "dropout_flag_fpr": 0.048,
+   "flagged_rate": 0.072,
+   "accuracy": 0.579
+  },
+  {
+   "stage": "Stage 1",
+   "attribute": "Age",
+   "group": ">=25",
+   "n": 234,
+   "base_dropout_rate": 0.551,
+   "dropout_recall": 0.853,
+   "dropout_flag_fpr": 0.686,
+   "flagged_rate": 0.778,
+   "accuracy": 0.577
+  },
+  {
+   "stage": "Stage 1",
+   "attribute": "Displaced",
+   "group": "no",
+   "n": 401,
+   "base_dropout_rate": 0.372,
+   "dropout_recall": 0.685,
+   "dropout_flag_fpr": 0.246,
+   "flagged_rate": 0.409,
+   "accuracy": 0.576
+  },
+  {
+   "stage": "Stage 1",
+   "attribute": "Displaced",
+   "group": "yes",
+   "n": 484,
+   "base_dropout_rate": 0.279,
+   "dropout_recall": 0.385,
+   "dropout_flag_fpr": 0.152,
+   "flagged_rate": 0.217,
+   "accuracy": 0.514
+  },
+  {
+   "stage": "Stage 1",
+   "attribute": "International",
+   "group": "no",
+   "n": 861,
+   "base_dropout_rate": 0.319,
+   "dropout_recall": 0.553,
+   "dropout_flag_fpr": 0.193,
+   "flagged_rate": 0.308,
+   "accuracy": 0.547
+  },
+  {
+   "stage": "Stage 1",
+   "attribute": "International",
+   "group": "yes",
+   "n": 24,
+   "base_dropout_rate": 0.375,
+   "dropout_recall": 0.222,
+   "dropout_flag_fpr": 0.133,
+   "flagged_rate": 0.167,
+   "accuracy": 0.375
+  },
+  {
+   "stage": "Stage 3",
+   "attribute": "Gender",
+   "group": "female",
+   "n": 570,
+   "base_dropout_rate": 0.244,
+   "dropout_recall": 0.705,
+   "dropout_flag_fpr": 0.049,
+   "flagged_rate": 0.209,
+   "accuracy": 0.763
+  },
+  {
+   "stage": "Stage 3",
+   "attribute": "Gender",
+   "group": "male",
+   "n": 315,
+   "base_dropout_rate": 0.46,
+   "dropout_recall": 0.703,
+   "dropout_flag_fpr": 0.1,
+   "flagged_rate": 0.378,
+   "accuracy": 0.702
+  },
+  {
+   "stage": "Stage 3",
+   "attribute": "Scholarship",
+   "group": "no",
+   "n": 680,
+   "base_dropout_rate": 0.39,
+   "dropout_recall": 0.713,
+   "dropout_flag_fpr": 0.075,
+   "flagged_rate": 0.324,
+   "accuracy": 0.709
+  },
+  {
+   "stage": "Stage 3",
+   "attribute": "Scholarship",
+   "group": "yes",
+   "n": 205,
+   "base_dropout_rate": 0.093,
+   "dropout_recall": 0.579,
+   "dropout_flag_fpr": 0.038,
+   "flagged_rate": 0.088,
+   "accuracy": 0.849
+  },
+  {
+   "stage": "Stage 3",
+   "attribute": "Age",
+   "group": "20-24",
+   "n": 278,
+   "base_dropout_rate": 0.263,
+   "dropout_recall": 0.644,
+   "dropout_flag_fpr": 0.073,
+   "flagged_rate": 0.223,
+   "accuracy": 0.701
+  },
+  {
+   "stage": "Stage 3",
+   "attribute": "Age",
+   "group": "<=19",
+   "n": 373,
+   "base_dropout_rate": 0.22,
+   "dropout_recall": 0.598,
+   "dropout_flag_fpr": 0.038,
+   "flagged_rate": 0.161,
+   "accuracy": 0.759
+  },
+  {
+   "stage": "Stage 3",
+   "attribute": "Age",
+   "group": ">=25",
+   "n": 234,
+   "base_dropout_rate": 0.551,
+   "dropout_recall": 0.806,
+   "dropout_flag_fpr": 0.114,
+   "flagged_rate": 0.496,
+   "accuracy": 0.761
+  },
+  {
+   "stage": "Stage 3",
+   "attribute": "Displaced",
+   "group": "no",
+   "n": 401,
+   "base_dropout_rate": 0.372,
+   "dropout_recall": 0.779,
+   "dropout_flag_fpr": 0.063,
+   "flagged_rate": 0.329,
+   "accuracy": 0.758
+  },
+  {
+   "stage": "Stage 3",
+   "attribute": "Displaced",
+   "group": "yes",
+   "n": 484,
+   "base_dropout_rate": 0.279,
+   "dropout_recall": 0.622,
+   "dropout_flag_fpr": 0.063,
+   "flagged_rate": 0.219,
+   "accuracy": 0.727
+  },
+  {
+   "stage": "Stage 3",
+   "attribute": "International",
+   "group": "no",
+   "n": 861,
+   "base_dropout_rate": 0.319,
+   "dropout_recall": 0.709,
+   "dropout_flag_fpr": 0.061,
+   "flagged_rate": 0.268,
+   "accuracy": 0.744
+  },
+  {
+   "stage": "Stage 3",
+   "attribute": "International",
+   "group": "yes",
+   "n": 24,
+   "base_dropout_rate": 0.375,
+   "dropout_recall": 0.556,
+   "dropout_flag_fpr": 0.133,
+   "flagged_rate": 0.292,
+   "accuracy": 0.625
+  }
+ ]
+}

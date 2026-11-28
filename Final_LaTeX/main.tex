@@ -1,0 +1,463 @@
+\documentclass[11pt]{article}
+\usepackage{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{graphicx}
+\graphicspath{{../src/final_outputs/}{../src/outputs/}}
+\usepackage{booktabs}
+\usepackage{amsmath}
+
+\title{Group 29 Final Report:\\
+Early Prediction of Student Dropout and Academic Success}
+
+\author{Anam Khan \and Haniya Kashif \\
+  \texttt{\{khana489,kashih2\}@mcmaster.ca}}
+
+\begin{document}
+\maketitle
+
+%% ---------------------------------------------------------------- 1
+\section{Introduction}
+Universities usually learn that a student is struggling only after the student has withdrawn or failed enough courses that recovery is unrealistic. Dropout is costly for students (debt without a degree), for institutions (lost tuition and weaker graduation statistics) and for society (a lower return on public education spending). Advisors cannot manually monitor thousands of students, so an automated early-warning system could let staff offer tutoring, financial aid or counselling while it still matters.
+
+We build such a system as a three-class classifier (Dropout, Enrolled, Graduate) on tabular student records. Our central question is \emph{how early} a student's outcome can be predicted reliably. We ask the same question at three points in time with progressively more information: at enrollment (Stage~1), after semester~1 (Stage~2) and after semester~2 (Stage~3). A moderately accurate Stage~1 model may be more useful than a more accurate Stage~3 model, because only an early prediction leaves time to help.
+
+\paragraph{Student retention and dropout prediction} Student retention has long been studied in education research; \citet{tinto1975} gave an influential theoretical account of dropout from higher education based on academic and social integration. More recent work applies machine learning to institutional records. Our dataset was created at a Portuguese polytechnic institute to support early identification of students at risk and was introduced by \citet{martins2021}, who used only information known at enrollment, tested synthetic oversampling to handle class imbalance, and compared standard classifiers with boosting algorithms, finding that boosting worked better; they listed first-year academic performance as future work. The same group later studied prediction at several phases of the enrollment year and found that random forests, combined with imbalance-handling strategies, performed best \citep{martins2023}. \citet{realinho2022} document the dataset itself: it merges several disjoint institutional databases and labels each student as Dropout, Enrolled or Graduate at the end of the normal course duration. Our work is closest to these phased studies, but differs in assigning each variable to a stage conservatively to avoid leakage (for example, placing payment status after enrollment), excluding Nationality from the main feature set, and examining imbalance handling, calibration and group-wise errors across stages.
+
+\paragraph{Models for tabular data} For tabular data with mixed numeric and categorical features, tree ensembles are strong default choices. Random forests \citep{breiman2001} average many decorrelated trees, and gradient boosting \citep{friedman2001} builds trees sequentially to correct earlier errors. Efficient implementations such as XGBoost \citep{chen2016xgboost} and LightGBM \citep{ke2017lightgbm} are widely used; the histogram-based boosting in scikit-learn \citep{pedregosa2011} that we use follows the LightGBM design. \citet{grinsztajn2022} found that tree-based models often remain ahead of deep learning on medium-sized tabular datasets, which is why we focus on tree ensembles and use logistic regression as an interpretable baseline.
+
+\paragraph{Imbalance, calibration and fairness} Because our classes are imbalanced, we draw on work on imbalance and probability quality. \citet{chawla2002} proposed SMOTE oversampling, which we compare against class weighting (Section~\ref{sec:imb}). \citet{niculescu2005} showed that predicted probabilities from many classifiers are poorly calibrated, motivating our calibration check. For fairness, \citet{hardt2016} define group-level error criteria such as equality of opportunity, which we use as the model for comparing dropout recall and false-alarm rates across groups, and \citet{lundberg2017} provide SHAP, one option for interpreting predictions; we used permutation importance instead.
+
+\paragraph{What changed after the progress report} Two points from the literature and from our TA shaped the final work. First, the phased-prediction results of \citet{martins2023}, together with the weak Stage~1 results we saw ourselves, motivated us to test imbalance handling explicitly (class weights, no weights, SMOTE) rather than assume class weights were best. Second, the equality-of-opportunity criterion of \citet{hardt2016} turned our planned fairness check into a concrete comparison of dropout recall and false-alarm rates by gender, scholarship, age and displacement.
+
+This report describes the final implementation: stage-wise leakage-safe feature sets, a majority-class baseline, logistic regression, random forest and gradient boosting at each stage, and a set of follow-up experiments (repeated cross-validation, engineered features, feature-group ablations, imbalance handling, decision-threshold tuning, calibration and group-wise checks) followed by an error analysis. All learned models clearly beat the majority baseline (0.222 macro F1). Test macro F1 rises from about 0.52 at Stage~1 to about 0.71 at Stage~3, with most of the gain arriving once semester-1 information is available. The remaining errors are dominated by the Enrolled class.
+
+%% ---------------------------------------------------------------- 2
+\section{Dataset}
+We use the public UCI ``Predict Students' Dropout and Academic Success'' dataset (CC BY 4.0), which contains 4,424 student records with 36 features and one target label (Dropout, Enrolled or Graduate) drawn from the institution's records, so no manual annotation was needed. Features cover demographics, application and enrollment information, previous education, parents' education and occupation, scholarship and payment status, first- and second-semester curricular unit statistics, and three macroeconomic indicators (unemployment, inflation, GDP). The data are included with our submission (\texttt{data.csv}). \emph{The dataset did not change since the progress report}: we did not augment it or move to another source, because the task was neither trivially easy nor impossible (Section~\ref{sec:eval}).
+
+\paragraph{Class distribution} The classes are imbalanced: Graduate is 49.9\% of students (2,209), Dropout 32.1\% (1,421) and Enrolled 17.9\% (794) (Figure~\ref{fig:classes}). A majority-class predictor therefore reaches about 50\% accuracy but only 0.222 macro F1.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.7\columnwidth]{class_distribution.png}
+  \caption{Class distribution of the 4,424 students.}
+  \label{fig:classes}
+\end{figure}
+
+\paragraph{Preprocessing} The dataset documentation reports that anomalies and missing values were handled by its creators; we verified that there are no missing values and checked for duplicate rows. We stripped stray whitespace from column names, mapped the target to integers (Dropout=0, Enrolled=1, Graduate=2), and dropped the Nationality column from the main feature set because of fairness concerns. Eight nominal code columns (marital status, application mode, course, previous qualification, and the mothers' and fathers' qualification and occupation) are treated as categorical, since their integer codes carry no numeric meaning. All other columns are used as numeric or binary values.
+
+\paragraph{Split} We make one stratified 80/20 split (3,539 training and 885 test students) with a fixed random seed. The same split is reused for every stage and model so that stage comparisons are fair, and it is identical to the one in the progress report so that numbers remain comparable. The test set is used only to report final numbers; the decision-threshold in Section~\ref{sec:thr} is chosen on training-set predictions only.
+
+%% ---------------------------------------------------------------- 3
+\section{Features and Inputs}
+\paragraph{Stage-wise feature sets} We assign each variable to the earliest stage at which it would be known (Table~\ref{tab:stages}). Stage~1 contains demographic, application, prior-education, parental, scholarship and macroeconomic variables. Stage~2 adds first-semester curricular unit statistics (credited, enrolled, evaluated, approved, grade, without evaluations) and the payment variables Tuition fees up to date and Debtor, which we place in Stage~2 because payment status can change after enrollment and may already reflect a student's decision to leave. Stage~3 adds the second-semester statistics. Scholarship status stays in Stage~1 because scholarships are generally awarded as part of enrollment, and macroeconomic indicators stay in Stage~1 because they do not depend on the student. Each model only receives its own stage's features, which prevents leakage from later semesters into earlier predictions. Varying the feature set by stage is our main way of varying inputs across experiments.
+
+\begin{table}[t]
+  \centering\small
+  \begin{tabular}{llr}
+    \toprule
+    Stage & Adds & \# features \\
+    \midrule
+    1 & enrollment, background, macro & 21 \\
+    2 & payment status, semester 1 & 29 \\
+    3 & semester 2 & 35 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Feature sets per stage (Nationality excluded).}
+  \label{tab:stages}
+\end{table}
+
+\paragraph{Representation} For logistic regression we one-hot encode the eight nominal columns and standardize the numeric columns. For tree models we ordinal-encode the nominal columns and leave numeric columns unscaled, since trees are insensitive to monotone rescaling.
+
+\paragraph{Feature engineering} In the progress report we had not engineered any features. We now add ratio features that normalize academic performance by workload, since a student who passes 3 of 6 units differs from one who passes 3 of 3: for each semester, approved/enrolled, evaluations/enrolled, approved/evaluations and without-evaluations/enrolled (4 new features at Stage~2, 8 at Stage~3), plus, at Stage~3, total approved units over both semesters, the change in approved units, and the change in semester grade (11 new features in total). We compared models with and without them using the same hyperparameters (Section~\ref{sec:fe}). Because they did not give a reliable gain, the main results use the original features.
+
+\paragraph{Feature selection and ablation} The only selection in the main setting is the stage grouping and the removal of Nationality. Section~\ref{sec:abl} groups the 35 Stage~3 features into 13 groups and ablates them one at a time.
+
+%% ---------------------------------------------------------------- 4
+\section{Implementation}
+All models are implemented with scikit-learn. Each model is a pipeline of preprocessing followed by a classifier, so preprocessing (encoding and scaling) is fit only on the training portion of each cross-validation fold and never sees validation or test students.
+
+\paragraph{Baseline and models} The required baseline is a majority-class predictor, which always predicts Graduate (49.9\% of students). We train three learned models: (1) multinomial logistic regression, an interpretable linear baseline; (2) a random forest; and (3) histogram-based gradient boosting, the model we expected to be strongest on tabular data. They give a progression from a linear model to bagged trees to boosted trees. Each is trained separately at each of the three stages, giving nine learned models plus the baseline. All three learned models outperform the majority baseline at every stage. Gradient boosting does \emph{not} clearly outperform the other trained baseline, logistic regression: the gaps in repeated cross-validated macro F1 are at most 0.01 and in either direction, within the fold-to-fold spread (Section~\ref{sec:eval}); we discuss why in Section~\ref{sec:err}.
+
+\paragraph{Class imbalance} The main models use balanced class weights, $w_c = N/(K N_c)$ with $K=3$ classes and $N_c$ training students in class $c$, so that errors on the smaller Dropout and Enrolled classes are penalized more heavily than errors on Graduate. We test this choice against no weights and SMOTE in Section~\ref{sec:imb}.
+
+\paragraph{Loss functions and optimization}
+\emph{Logistic regression} minimizes the L2-regularized, class-weighted multinomial cross-entropy (in scikit-learn's parameterization)
+\begin{equation*}
+\min_{\theta}\; \tfrac{1}{2}\lVert\theta\rVert_2^2 \;+\; C\sum_{i=1}^{N} w_{y_i}\,\bigl(-\log p_{i,y_i}\bigr),
+\end{equation*}
+where $p_{i,y_i}$ is the softmax probability assigned to student $i$'s true class and the intercept is not penalized. A larger $C$ means weaker regularization. It is optimized with L-BFGS, a quasi-Newton method and scikit-learn's default solver; it suits this problem because the loss is smooth and convex, so it converges quickly and reliably.
+\emph{Gradient boosting} minimizes the same multiclass cross-entropy, adding one small regression tree per iteration that is fit to the gradient of the loss with respect to the current predictions, scaled by a learning rate. The histogram-based implementation first bins each feature, which makes split search fast. A 10\% internal validation split stops training early once the validation loss stops improving.
+\emph{Random forest} has no single global loss: each tree is trained on a bootstrap sample, considers a random subset of features at every split, and chooses splits by Gini impurity; the forest's predicted class probabilities are averaged over trees.
+
+\paragraph{Hyperparameter tuning} For each stage and model we ran randomized search with 5-fold stratified cross-validation on the training set, scoring macro F1, and refit the best configuration on the full training set. We sampled 15 configurations for logistic regression and 20 each for the random forest and gradient boosting. The search spaces are: regularization strength $C$ (log-uniform in $[10^{-3},10^{2}]$) for logistic regression; number of trees, maximum depth, minimum leaf size and \texttt{max\_features} for the random forest; and learning rate, depth, number of leaves, minimum leaf size, L2 penalty and number of iterations for boosting. Selected values are saved in \texttt{best\_params.json}. We tune on macro F1 rather than on dropout recall alone so that the Enrolled class is not sacrificed entirely. All follow-up experiments in this report \emph{reuse} these tuned values (no new tuning), and refitting reproduces the progress-report test macro F1 to within 0.001 for all nine models.
+
+\paragraph{Limitations} The tree models receive the nominal code columns as ordinal-encoded integers, which imposes an arbitrary order on categories such as course; native categorical handling or target encoding might do better. Hyperparameters were tuned on the same folds used for validation scores, so validation scores are slightly optimistic and we rely on the held-out test set and on repeated cross-validation for comparisons. The engineered-feature and SMOTE experiments reuse hyperparameters tuned for the original features, which may slightly disadvantage them.
+
+%% ---------------------------------------------------------------- 5
+\section{Evaluation}
+\label{sec:eval}
+\paragraph{Splits and strategy} The training set has 3,539 students (1,137 Dropout, 635 Enrolled, 1,767 Graduate: 32.1\%, 17.9\%, 49.9\%) and the test set has 885 (284, 159, 442: 32.1\%, 18.0\%, 49.9\%), so stratification kept the label distribution essentially identical. Validation estimates come from 5-fold stratified cross-validated out-of-fold predictions on the training set; test estimates come from the refit model on the held-out test set. Because a single 885-student test set is noisy, we added \emph{repeated} stratified 5-fold cross-validation (5 repeats, 25 folds) over all 4,424 students, reporting mean and standard deviation of macro F1 (Table~\ref{tab:rcv}). Because those folds include test students, this is used only for comparing models and feature variants, not as the final test score.
+
+\paragraph{Metrics} Macro F1 and dropout recall are our main metrics, because accuracy is misleading with imbalanced classes and a missed dropout is the costliest error. We also report dropout precision, Enrolled recall, balanced accuracy, log loss and the multiclass Brier score, confusion matrices, calibration, and group-wise recall and false-alarm rate. The progress-report metrics were mostly adequate: macro F1 and per-class recall exposed the weakness on Enrolled. However, a single macro F1 hides the recall/precision trade-off for dropout and says nothing about whether groups are treated alike, so we added the threshold and group-wise analyses below.
+
+\begin{table*}[t]
+  \centering\small
+  \begin{tabular}{llcccccc}
+    \toprule
+    Stage & Model & Val F1 & Test F1 & Bal.\ Acc. & Dropout R & Dropout P & Enrolled R \\
+    \midrule
+    --- & Majority & .222 & .222 & .333 & .000 & .000 & .000 \\
+    \midrule
+    1 & LogReg       & .533 & .520 & .531 & .563 & .604 & .465 \\
+    1 & RandomForest & .537 & .494 & .499 & .553 & .520 & .346 \\
+    1 & GradBoost    & .538 & .510 & .519 & .542 & .572 & .434 \\
+    \midrule
+    2 & LogReg       & .682 & .664 & .673 & .658 & .803 & .585 \\
+    2 & RandomForest & .691 & .684 & .686 & .701 & .787 & .528 \\
+    2 & GradBoost    & .696 & .679 & .691 & .669 & .812 & .629 \\
+    \midrule
+    3 & LogReg       & .716 & .701 & .715 & .683 & .822 & .667 \\
+    3 & RandomForest & .721 & .715 & .715 & .718 & .826 & .560 \\
+    3 & GradBoost    & .724 & .710 & .726 & .704 & .840 & .692 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Macro F1 (validation = cross-validated on training data, and test), and test balanced accuracy, dropout recall (R), dropout precision (P) and Enrolled recall. The majority baseline always predicts Graduate and is identical at all stages.}
+  \label{tab:results}
+\end{table*}
+
+\paragraph{Main results} Table~\ref{tab:results} summarizes results. (i)~All learned models far exceed the majority baseline (0.222 macro F1, zero dropout recall). (ii)~Waiting helps, mostly once: the best test macro F1 rises from about 0.52 at Stage~1 to 0.68 at Stage~2 and 0.71 at Stage~3 (Figure~\ref{fig:stages}). (iii)~At every stage the three learned models are within about 0.03 test macro F1 of each other. (iv)~Enrolled is the hardest class (recall 0.35--0.47 at Stage~1, 0.56--0.69 at Stage~3). (v)~Test log loss improves from about 0.94--0.97 at Stage~1 to about 0.60--0.63 at Stage~3.
+
+\begin{table}[t]
+  \centering\small
+  \begin{tabular}{lccc}
+    \toprule
+    Model & Stage 1 & Stage 2 & Stage 3 \\
+    \midrule
+    Majority     & .222 $\pm$ .000 & .222 $\pm$ .000 & .222 $\pm$ .000 \\
+    LogReg       & .531 $\pm$ .014 & .678 $\pm$ .015 & .708 $\pm$ .014 \\
+    RandomForest & .526 $\pm$ .012 & .686 $\pm$ .014 & .719 $\pm$ .015 \\
+    GradBoost    & .529 $\pm$ .017 & .684 $\pm$ .011 & .713 $\pm$ .016 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Macro F1 (mean $\pm$ std) over 5$\times$5 repeated stratified cross-validation on all 4,424 students.}
+  \label{tab:rcv}
+\end{table}
+
+\paragraph{Repeated cross-validation} Table~\ref{tab:rcv} shows that the stage effect is large and stable: moving from Stage~1 to Stage~2 adds about 0.15 macro F1, and Stage~2 to Stage~3 adds about 0.03, which is only about twice the fold-to-fold standard deviation. The differences between models are much smaller than that: the random forest is nominally best at Stages~2 and~3 and logistic regression at Stage~1, but each gap is within about one standard deviation, so we cannot claim a winner. Logistic regression being competitive suggests most of the signal is close to linear in the semester performance features.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.8\textwidth]{stage_comparison.png}
+  \caption{Test macro F1 and dropout recall by stage and model.}
+  \label{fig:stages}
+\end{figure*}
+
+\subsection{Engineered features}
+\label{sec:fe}
+\begin{table}[t]
+  \centering\small
+  \begin{tabular}{llccc}
+    \toprule
+    Stage & Model & CV $\Delta$ & Test base & Test FE \\
+    \midrule
+    2 & LogReg    & $+.004 \pm .006$ & .664 & .672 \\
+    2 & GradBoost & $\;\,.000 \pm .009$ & .679 & .667 \\
+    3 & LogReg    & $+.005 \pm .006$ & .701 & .692 \\
+    3 & GradBoost & $+.004 \pm .012$ & .710 & .690 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Effect of the engineered ratio/change features on macro F1. CV $\Delta$ is the mean paired difference ($\pm$ std) over 25 folds; the last two columns give test macro F1 without and with the new features.}
+  \label{tab:fe}
+\end{table}
+Table~\ref{tab:fe} shows that the engineered features change cross-validated macro F1 by at most 0.005, less than one standard deviation of the paired difference, and test macro F1 moves in both directions (from $+0.007$ to $-0.020$). We conclude they carry no reliable extra information: the raw counts of approved and enrolled units already let the models recover the ratios, and approved units are already the dominant signal. We therefore keep the original features.
+
+\subsection{Feature-group ablations}
+\label{sec:abl}
+\begin{table}[t]
+  \centering\small
+  \begin{tabular}{lrcc}
+    \toprule
+    Group & \# & Alone & Removed $\Delta$ \\
+    \midrule
+    Sem 2 approved units & 1 & .629 & $-.012$ \\
+    Sem 1 approved units & 1 & .591 & $-.001$ \\
+    Sem 2 grade          & 1 & .576 & $+.005$ \\
+    Sem 2 other units    & 4 & .532 & $+.000$ \\
+    Sem 1 grade          & 1 & .530 & $+.005$ \\
+    Sem 1 other units    & 4 & .499 & $+.005$ \\
+    Application/course   & 4 & .483 & $-.001$ \\
+    Demographics         & 6 & .455 & $+.005$ \\
+    Payment status       & 2 & .439 & $-.015$ \\
+    Prior education      & 3 & .430 & $+.002$ \\
+    Parents              & 4 & .389 & $+.005$ \\
+    Scholarship          & 1 & .349 & $+.001$ \\
+    Macro-economic       & 3 & .325 & $\;\,.000$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{Stage~3 gradient boosting, macro F1 from 2$\times$5 repeated CV. ``Alone'': only that group as input. ``Removed $\Delta$'': change in macro F1 when the group is removed from the full model (full model: .707); negative means the group helps.}
+  \label{tab:abl}
+\end{table}
+Table~\ref{tab:abl} gives the one-group-at-a-time ablation the course asks for, plus a leave-one-group-out ablation. A single feature, second-semester approved units, reaches 0.63 macro F1 alone (the full Stage~3 model reaches 0.71, and Stage~1 features together only about 0.53); first-semester approved units alone reach 0.59. In the leave-one-out direction only two groups clearly hurt when removed: payment status ($-0.015$) and second-semester approved units ($-0.012$). Removing most other groups changes macro F1 by less than the noise (about 0.005) and sometimes slightly improves it, because the information is redundant across groups (e.g.\ first- and second-semester performance are correlated). The macroeconomic indicators, alone, give 0.33, and removing them does not change the result, so we have no evidence they help.
+
+\subsection{Imbalance handling}
+\label{sec:imb}
+\begin{table}[t]
+  \centering\small
+  \begin{tabular}{llcccc}
+    \toprule
+    Stage & Model & Variant & CV F1 & Test F1 & Drop.\ R \\
+    \midrule
+    1 & GradBoost & weights & .538 & .510 & .542 \\
+    1 & GradBoost & none    & .495 & .497 & .553 \\
+    1 & GradBoost & SMOTE   & .521 & .491 & .532 \\
+    3 & LogReg    & weights & .716 & .701 & .683 \\
+    3 & LogReg    & none    & .689 & .689 & .750 \\
+    3 & LogReg    & SMOTE   & .712 & .689 & .701 \\
+    3 & GradBoost & weights & .724 & .710 & .704 \\
+    3 & GradBoost & none    & .697 & .679 & .722 \\
+    3 & GradBoost & SMOTE   & .705 & .687 & .722 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Imbalance handling (selected rows; the Stage~2 rows are in \texttt{imbalance.csv}). Weights = balanced class weights; SMOTE is our own minimal implementation applied only to training folds. CV F1 is 5-fold on the training set.}
+  \label{tab:imb}
+\end{table}
+We compared balanced class weights with no weights and with SMOTE \citep{chawla2002} (Table~\ref{tab:imb}). Class weights gave the best cross-validated macro F1 in all six stage/model combinations we ran (Stages~1--3, logistic regression and gradient boosting), and the best test macro F1 in all six; SMOTE fell in between, so we keep class weights. Without weights, dropout recall can be higher (logistic regression reaches 0.75 at Stages~2 and~3) but at the cost of Enrolled and overall macro F1, so weights are not uniformly better for the dropout-recall objective. Our SMOTE implementation interpolates in the encoded feature space, which is only approximate for the ordinal-encoded categorical columns, so this comparison should be read as indicative.
+
+\subsection{Decision-threshold tuning}
+\label{sec:thr}
+\begin{table}[t]
+  \centering\small
+  \begin{tabular}{lccccc}
+    \toprule
+    Stage & $w$ & F1 & Drop.\ R & Drop.\ P & Enr.\ R \\
+    \midrule
+    1 & 1.0 & .510 & .542 & .572 & .434 \\
+    1 & 2.2 & .462 & .838 & .449 & .176 \\
+    2 & 1.0 & .679 & .669 & .812 & .629 \\
+    2 & 2.2 & .644 & .817 & .676 & .403 \\
+    3 & 1.0 & .710 & .704 & .840 & .692 \\
+    3 & 1.8 & .683 & .764 & .741 & .553 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Test results for gradient boosting when the predicted Dropout probability is multiplied by $w$ before taking the arg max. $w=1$ is the default; the other $w$ is the smallest value whose out-of-fold training dropout recall reaches 0.80.}
+  \label{tab:thr}
+\end{table}
+Following our TA's advice, we scaled the predicted Dropout probability by a factor $w$ before choosing the class (Table~\ref{tab:thr}, Figure~\ref{fig:thr}). Choosing $w$ to maximize out-of-fold macro F1 on the training set gave $w=1.0$ at Stages~1 and~2 and $w=0.9$ at Stage~3, so the default is already close to the macro-F1 optimum. If instead the priority is catching dropouts, the smallest $w$ that reaches 0.80 out-of-fold dropout recall raises test dropout recall to 0.76 (Stage~3) and 0.82 (Stage~2), but precision falls (0.84 to 0.74 at Stage~3) and Enrolled recall drops sharply. At Stage~1 reaching the same target costs too much: the false alarms mean only 45\% of flagged students are real dropouts. The threshold is a policy decision about how many extra false alarms an advisor can handle; we report both sides of the trade-off.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.85\columnwidth]{threshold_tradeoff.png}
+  \caption{Test dropout precision against recall as the Dropout score multiplier $w$ varies from 0.6 to 3.0 (gradient boosting).}
+  \label{fig:thr}
+\end{figure}
+
+\subsection{Calibration}
+We checked the reliability of the predicted Dropout probability on the test set with 8 quantile bins (Figure~\ref{fig:cal}). The mean absolute gap between predicted and observed frequency across bins is 0.028, 0.023 and 0.029 at Stages~1--3, so the probabilities are reasonably trustworthy even though we use class weights, which normally distort probabilities. With 885 students the curve is noisy, and we did not apply a recalibration step.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.8\textwidth]{calibration.png}
+  \caption{Reliability curves for the predicted Dropout probability (gradient boosting, test set); the dashed line is perfect calibration.}
+  \label{fig:cal}
+\end{figure*}
+
+%% ---------------------------------------------------------------- 6
+\section{Progress}
+We planned seven items in the progress report. Table~\ref{tab:plan} compares the plan with what we did.
+
+\begin{table}[t]
+  \centering\small
+  \begin{tabular}{p{3.5cm}p{3.1cm}}
+    \toprule
+    Planned & Status \\
+    \midrule
+    Enrolled error analysis & Done (Sec.~\ref{sec:err}) \\
+    Threshold tuning & Done (Table~\ref{tab:thr}) \\
+    Permutation importance, SHAP & Permutation importance done; SHAP not done \\
+    Repeat CV with seeds, intervals & 5$\times$5 CV, mean $\pm$ std (no formal CIs) \\
+    SMOTE, engineered features, macro ablation & Done \\
+    Calibration & Checked; not recalibrated \\
+    Fairness, proxy test, Nationality experiment & Group-wise checks done; proxy test and Nationality experiment not done \\
+    \bottomrule
+  \end{tabular}
+  \caption{Progress-report plan versus outcome.}
+  \label{tab:plan}
+\end{table}
+
+We followed through on most of the plan, and the changes were mostly about scope. We did \emph{not} re-tune hyperparameters for the new experiments, so that the comparison to the progress report stays clean and because refitting reproduced the earlier numbers; the cost is that the engineered-feature and SMOTE experiments might look slightly better with their own tuning. We used permutation importance instead of SHAP, which was enough to answer the TA's question about why Stage~2 gives most of the gain, and we did not get to the proxy-feature test or the secondary Nationality experiment; the group-wise results (Section~\ref{sec:err}) show why they would be worth doing. The plan changed in one more way: several of the planned improvements (engineered features, SMOTE) turned out not to help, which shifted our emphasis from trying to raise macro F1 to understanding the errors and the recall/precision trade-off.
+
+%% ---------------------------------------------------------------- 7
+\section{Error Analysis}
+\label{sec:err}
+We analyze test predictions of gradient boosting, the model with the best validation macro F1 at all three stages; where relevant we also compare the other models.
+
+\paragraph{Where the errors are} Figure~\ref{fig:cm} shows row-normalized confusion matrices. At Stage~3, of 885 test students 229 are misclassified, and 82.5\% of those errors involve the Enrolled class (as the true class or the predicted one); this share is 65.2\% at Stage~1 and 80.6\% at Stage~2. The largest off-diagonal cells at Stage~3 are Graduate predicted as Enrolled (82 of 442, 18.6\%) and Dropout predicted as Enrolled (58 of 284, 20.4\%); only 26 dropouts (9.2\%) are predicted as Graduate and 14 graduates (3.2\%) as Dropout. So the model rarely confuses the two outcomes at the extremes; its main difficulty is the middle class, whose predicted probability mass absorbs uncertain students from both sides. Enrolled students have not reached a final outcome, so the label itself is ambiguous: some ``errors'' are likely students who really are between the two outcomes. The other models show the same pattern (Figure~\ref{fig:cm3}): at Stage~3 the random forest has the highest Dropout and Graduate recall but the lowest Enrolled recall (0.56), while logistic regression and boosting trade some Dropout recall for better Enrolled recall (0.67 and 0.69). The models differ mainly in how they allocate the uncertain students.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{confusion_gradboost.png}
+  \caption{Row-normalized test confusion matrices for gradient boosting at each stage.}
+  \label{fig:cm}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{confusion_stage3_models.png}
+  \caption{Row-normalized Stage~3 test confusion matrices for the three learned models.}
+  \label{fig:cm3}
+\end{figure*}
+
+\paragraph{Confidence of errors} Figure~\ref{fig:conf} shows the maximum predicted probability for correct and wrong predictions. At Stage~3 the mean confidence is 0.78 when the model is right and 0.63 when it is wrong, and among the 367 students predicted with probability at least 0.8, accuracy is 92.9\%; only 26 errors (11\% of all errors) are this confident. At Stage~1 the model is rarely confident: only 34 of 885 students reach 0.8, and wrong predictions pile up at probabilities of 0.4--0.55. So the model largely ``knows when it does not know'', which is also why the probability-scaling in Section~\ref{sec:thr} can trade precision for recall without breaking down.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{error_confidence.png}
+  \caption{Maximum predicted probability for correctly and incorrectly classified test students (gradient boosting).}
+  \label{fig:conf}
+\end{figure*}
+
+\paragraph{Who is misclassified} Table~\ref{tab:prof} compares average features of correctly and incorrectly classified students at Stage~3. The 84 missed dropouts (predicted Enrolled or Graduate) look like students who are doing fine: on average they passed 4.4 and 4.3 units in semesters 1 and 2, against 1.7 and 1.0 for correctly flagged dropouts, and 96\% have fees up to date (55\% for correct dropouts). At Stage~2 the 94 missed dropouts show the same profile (4.5 approved units, 98\% fees up to date, versus 1.5 and 52\% for correct dropouts). In other words, the model finds dropouts through poor academic performance and unpaid fees, and misses those who leave despite passing courses and paying, whose reasons are not in the data (for example personal or financial circumstances not captured by the fee flag). Students misclassified as Enrolled-vs-Graduate lie between the groups: the 82 graduates predicted as Enrolled passed 5.2 and 5.0 units, compared with 6.7 and 6.6 for correctly classified graduates, and correctly classified Enrolled students are in the middle (4.1 and 3.9). Enrolled students predicted as Dropout (24) have low second-semester progress (1.8 approved units and on average 0.62 second-semester units without evaluation) while Enrolled students predicted as Graduate (25) look like graduates (5.8 and 5.9 units, more often scholarship holders). These patterns support the view that many Enrolled errors reflect genuinely ambiguous students.
+
+\begin{table*}[t]
+  \centering\small
+  \begin{tabular}{lrcccc}
+    \toprule
+    Group (true $\to$ predicted) & $n$ & Sem 1 appr. & Sem 2 appr. & Sem 2 grade & Fees up to date \\
+    \midrule
+    Dropout $\to$ Dropout (correct)  & 200 & 1.72 & 0.96 & 3.89 & .55 \\
+    Dropout $\to$ other (missed)     & 84  & 4.36 & 4.29 & 11.50 & .96 \\
+    Enrolled $\to$ Enrolled (correct) & 110 & 4.06 & 3.86 & 11.61 & .96 \\
+    Enrolled $\to$ Dropout           & 24  & 2.79 & 1.79 & 7.71 & .83 \\
+    Enrolled $\to$ Graduate          & 25  & 5.80 & 5.92 & 11.49 & 1.00 \\
+    Graduate $\to$ Graduate (correct) & 346 & 6.66 & 6.60 & 13.13 & 1.00 \\
+    Graduate $\to$ Enrolled          & 82  & 5.23 & 5.00 & 11.75 & 1.00 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Stage~3 gradient boosting: mean values of key features for correctly and incorrectly classified test students (units approved in semesters 1 and 2, semester-2 grade, share with tuition fees up to date).}
+  \label{tab:prof}
+\end{table*}
+
+\paragraph{By course} Accuracy at Stage~3 varies by course (courses with at least 25 test students): from 61.8\% for course 9853 ($n=34$) and 62.5\% for course 171 ($n=40$) to 82.4\% for course 9500 ($n=159$, the largest group). Course 9119 has the highest dropout share (65\% of its 37 test students) at 67.6\% accuracy. These groups are small, so differences of a few students move the percentages substantially, and we treat them as pointers, not conclusions.
+
+\paragraph{What drives the predictions} Permutation importance (Figure~\ref{fig:perm}) explains the stage effect that our TA asked about. At Stage~1, the largest drops in test macro F1 are small (age at enrollment 0.037, scholarship 0.029, course 0.025), so no single enrollment variable carries much signal. At Stage~2, first-semester approved units dominate (0.203), followed by tuition fees up to date (0.060); at Stage~3, second-semester approved units (0.214) and fees (0.055) lead, with first-semester approved units third (0.047). So the big gain at Stage~2 comes mainly from one new feature, the number of units a student passed in semester~1, and the gain at Stage~3 comes from the same quantity for semester~2. This matches the ablations in Table~\ref{tab:abl}.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.9\textwidth]{permutation_importance_all_stages.png}
+  \caption{Permutation importance (drop in test macro F1) for the eight most important features of the gradient boosting model at each stage (CU = curricular units).}
+  \label{fig:perm}
+\end{figure*}
+
+\paragraph{Group-wise behaviour} Table~\ref{tab:fair} compares dropout recall and the false-alarm rate (non-dropouts flagged as Dropout) across groups. At Stage~3 the model treats gender similarly in recall (0.71 female, 0.70 male), but flags more male non-dropouts (false alarm rate 0.10 versus 0.05); students aged 25 or over have a higher recall (0.81) and a higher false-alarm rate (0.11) than students aged 19 or under (0.60 and 0.04). The base dropout rate differs a lot between these groups (55\% for age 25+, 22\% for age 19 or under), so the model is partly reflecting real base-rate differences. At Stage~1 the differences are much larger: the model flags 78\% of students aged 25 or over (false-alarm rate 0.69) but only 7\% of those aged 19 or under (recall 0.16), and it has recall of 0.42 for women versus 0.66 for men. This means the enrollment-only model relies heavily on age and gender as proxies and should not be used to target individuals without further checks. We did not test whether other variables act as proxies for nationality, and the 24 international test students are too few to say anything about that group.
+
+\begin{table}[t]
+  \centering\small
+  \begin{tabular}{llrcc}
+    \toprule
+    Stage & Group & $n$ & Dropout R & False alarm \\
+    \midrule
+    1 & female      & 570 & .42 & .15 \\
+    1 & male        & 315 & .66 & .31 \\
+    1 & age $\le$19 & 373 & .16 & .05 \\
+    1 & age $\ge$25 & 234 & .85 & .69 \\
+    3 & female      & 570 & .71 & .05 \\
+    3 & male        & 315 & .70 & .10 \\
+    3 & age $\le$19 & 373 & .60 & .04 \\
+    3 & age $\ge$25 & 234 & .81 & .11 \\
+    3 & no scholarship & 680 & .71 & .08 \\
+    3 & scholarship & 205 & .58 & .04 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Test dropout recall and false-alarm rate (non-dropouts predicted as Dropout) by group for gradient boosting. Remaining groups are in \texttt{fairness.csv}.}
+  \label{tab:fair}
+\end{table}
+
+\paragraph{Strengths and weaknesses} The model is good at identifying graduates and clear-cut dropouts once academic performance is observed (Stage~3 precision for Dropout 0.84, Graduate 0.87), and its probabilities are fairly well calibrated. It is weak at the Enrolled class (Stage~3 precision 0.44, recall 0.69), at students whose outcome is not visible in performance or fee data, and at Stage~1 in general, where macro F1 is only 0.51.
+
+\paragraph{What we would do next} (1)~Treat Enrolled differently: merge it with Graduate (the binary fallback from our proposal), or predict ``at risk'' versus ``not at risk'', which fits how an advisor would use the output and removes the label ambiguity. (2)~Collect or add information on students who drop out despite passing courses (for example financial or engagement data), since the current features cannot explain them. (3)~Use native categorical encodings and tune hyperparameters again for engineered features. (4)~Train with a fairness-aware objective or per-group thresholds, now that the group-wise errors are measured, and check proxy features for Nationality. (5)~Evaluate on more than one split, for example a different cohort or year, to check whether the stage effect transfers.
+
+%% ---------------------------------------------------------------- Team
+\section*{Team Contributions}
+\textbf{[CONFIRM BEFORE SUBMITTING --- draft based on the progress report split]} \textbf{Anam Khan} wrote the Dataset, Features and Inputs, Evaluation, and Error Analysis sections and ran the follow-up experiments on repeated cross-validation, ablations and group-wise checks. \textbf{Haniya Kashif} wrote the Introduction (including related work), Implementation and Progress sections, reviewed the code and comments, and compiled the team contributions. We both worked on the code and checked the final results tables against the pipeline output.
+
+\begin{thebibliography}{99}
+
+  \bibitem[{Breiman(2001)}]{breiman2001}
+  Leo Breiman. 2001.
+  \newblock Random forests.
+  \newblock \emph{Machine Learning}, 45(1):5--32.
+
+  \bibitem[{Chawla et~al.(2002)Chawla, Bowyer, Hall, and Kegelmeyer}]{chawla2002}
+  Nitesh~V. Chawla, Kevin~W. Bowyer, Lawrence~O. Hall, and W.~Philip Kegelmeyer. 2002.
+  \newblock SMOTE: Synthetic minority over-sampling technique.
+  \newblock \emph{Journal of Artificial Intelligence Research}, 16:321--357.
+
+  \bibitem[{Chen and Guestrin(2016)}]{chen2016xgboost}
+  Tianqi Chen and Carlos Guestrin. 2016.
+  \newblock XGBoost: A scalable tree boosting system.
+  \newblock In \emph{Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining}, pages 785--794.
+
+  \bibitem[{Friedman(2001)}]{friedman2001}
+  Jerome~H. Friedman. 2001.
+  \newblock Greedy function approximation: A gradient boosting machine.
+  \newblock \emph{The Annals of Statistics}, 29(5):1189--1232.
+
+  \bibitem[{Grinsztajn et~al.(2022)Grinsztajn, Oyallon, and Varoquaux}]{grinsztajn2022}
+  L\'eo Grinsztajn, Edouard Oyallon, and Ga\"el Varoquaux. 2022.
+  \newblock Why do tree-based models still outperform deep learning on typical tabular data?
+  \newblock In \emph{Advances in Neural Information Processing Systems (Datasets and Benchmarks Track)}, volume~35.
+
+  \bibitem[{Hardt et~al.(2016)Hardt, Price, and Srebro}]{hardt2016}
+  Moritz Hardt, Eric Price, and Nathan Srebro. 2016.
+  \newblock Equality of opportunity in supervised learning.
+  \newblock In \emph{Advances in Neural Information Processing Systems}, volume~29, pages 3315--3323.
+
+  \bibitem[{Ke et~al.(2017)Ke, Meng, Finley, Wang, Chen, Ma, Ye, and Liu}]{ke2017lightgbm}
+  Guolin Ke, Qi~Meng, Thomas Finley, Taifeng Wang, Wei Chen, Weidong Ma, Qiwei Ye, and Tie-Yan Liu. 2017.
+  \newblock LightGBM: A highly efficient gradient boosting decision tree.
+  \newblock In \emph{Advances in Neural Information Processing Systems}, volume~30, pages 3146--3154.
+
+  \bibitem[{Lundberg and Lee(2017)}]{lundberg2017}
+  Scott~M. Lundberg and Su-In Lee. 2017.
+  \newblock A unified approach to interpreting model predictions.
+  \newblock In \emph{Advances in Neural Information Processing Systems}, volume~30, pages 4765--4774.
+
+  \bibitem[{Martins et~al.(2021)Martins, Tolledo, Machado, Baptista, and Realinho}]{martins2021}
+  M\'onica~V. Martins, Daniel Tolledo, Jorge Machado, Lu\'{\i}s M.~T. Baptista, and Valentim Realinho. 2021.
+  \newblock Early prediction of student's performance in higher education: A case study.
+  \newblock In \emph{Trends and Applications in Information Systems and Technologies (WorldCIST 2021), Volume 1}, Advances in Intelligent Systems and Computing, pages 166--175. Springer.
+  \newblock DOI: 10.1007/\allowbreak 978-3-030-72657-7\_16.
+
+  \bibitem[{Martins et~al.(2023)Martins, Baptista, Machado, and Realinho}]{martins2023}
+  M\'onica~V. Martins, Lu\'{\i}s Baptista, Jorge Machado, and Valentim Realinho. 2023.
+  \newblock Multi-class phased prediction of academic performance and dropout in higher education.
+  \newblock \emph{Applied Sciences}, 13(8):4702.
+
+  \bibitem[{Niculescu-Mizil and Caruana(2005)}]{niculescu2005}
+  Alexandru Niculescu-Mizil and Rich Caruana. 2005.
+  \newblock Predicting good probabilities with supervised learning.
+  \newblock In \emph{Proceedings of the 22nd International Conference on Machine Learning}, pages 625--632.
+
+  \bibitem[{Pedregosa et~al.(2011)}]{pedregosa2011}
+  Fabian Pedregosa et~al. 2011.
+  \newblock Scikit-learn: Machine learning in {P}ython.
+  \newblock \emph{Journal of Machine Learning Research}, 12:2825--2830.
+
+  \bibitem[{Realinho et~al.(2022)Realinho, Machado, Baptista, and Martins}]{realinho2022}
+  Valentim Realinho, Jorge Machado, Lu\'{\i}s Baptista, and M\'onica~V. Martins. 2022.
+  \newblock Predicting student dropout and academic success.
+  \newblock \emph{Data}, 7(11):146.
+
+  \bibitem[{Tinto(1975)}]{tinto1975}
+  Vincent Tinto. 1975.
+  \newblock Dropout from higher education: A theoretical synthesis of recent research.
+  \newblock \emph{Review of Educational Research}, 45(1):89--125.
+
+  \end{thebibliography}
+
+\end{document}
