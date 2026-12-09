@@ -33,7 +33,7 @@ We build such a system as a three-class classifier (Dropout, Enrolled, Graduate)
 
 \paragraph{What changed after the progress report} Two points from the literature and from our TA shaped the final work. First, the phased-prediction results of \citet{martins2023}, together with the weak Stage~1 results we saw ourselves, motivated us to test imbalance handling explicitly (class weights, no weights, SMOTE) rather than assume class weights were best. Second, the equality-of-opportunity criterion of \citet{hardt2016} turned our planned fairness check into a concrete comparison of dropout recall and false-alarm rates by gender, scholarship, age and displacement.
 
-This report describes the final implementation: stage-wise leakage-safe feature sets, a majority-class baseline, logistic regression, random forest and gradient boosting at each stage, and a set of follow-up experiments (repeated cross-validation, engineered features, feature-group ablations, imbalance handling, decision-threshold tuning, calibration and group-wise checks) followed by an error analysis. All learned models clearly beat the majority baseline (0.222 macro F1). Test macro F1 rises from about 0.52 at Stage~1 to about 0.71 at Stage~3, with most of the gain arriving once semester-1 information is available. The remaining errors are dominated by the Enrolled class.
+This report describes the final implementation: stage-wise leakage-safe feature sets, a majority-class baseline, logistic regression, random forest and gradient boosting at each stage, and a set of follow-up experiments (repeated cross-validation, engineered features, feature-group ablations, imbalance handling, decision-threshold tuning, a binary formulation, calibration and group-wise checks) followed by an error analysis. All learned models clearly beat the majority baseline (0.222 macro F1). Test macro F1 rises from about 0.52 at Stage~1 to about 0.71 at Stage~3, with most of the gain arriving once semester-1 information is available. The remaining errors are dominated by the Enrolled class, so we also test a binary formulation (Dropout versus not dropout) that removes it (Section~\ref{sec:bin}).
 
 %% ---------------------------------------------------------------- 2
 \section{Dataset}
@@ -256,6 +256,34 @@ Following our TA's advice, we scaled the predicted Dropout probability by a fact
   \label{fig:thr}
 \end{figure}
 
+\subsection{Binary formulation: Dropout versus not dropout}
+\label{sec:bin}
+\begin{table*}[t]
+  \centering\small
+  \begin{tabular}{llcccccc}
+    \toprule
+    Stage & Model & Acc. & Macro F1 & Drop.\ P & Drop.\ R & Drop.\ F1 & AUC \\
+    \midrule
+    1 & LogReg (binary)        & .704 & .684 & .529 & .708 & .605 & .769 \\
+    1 & GradBoost (binary)     & .707 & .686 & .534 & .694 & .603 & .768 \\
+    1 & GradBoost (3-class, collapsed) & .723 & .678 & .572 & .542 & .557 & .768 \\
+    \midrule
+    2 & LogReg (binary)        & .845 & .824 & .749 & .778 & .763 & .907 \\
+    2 & GradBoost (binary)     & .826 & .803 & .718 & .754 & .735 & .897 \\
+    2 & GradBoost (3-class, collapsed) & .844 & .812 & .812 & .669 & .734 & .895 \\
+    \midrule
+    3 & LogReg (binary)        & .866 & .848 & .774 & .820 & .797 & .915 \\
+    3 & GradBoost (binary)     & .860 & .841 & .770 & .803 & .786 & .915 \\
+    3 & GradBoost (3-class, collapsed) & .862 & .834 & .840 & .704 & .766 & .908 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Binary formulation (Dropout $=$ positive class; Enrolled and Graduate merged), test set. ``Collapsed'' is the 3-class gradient boosting model reduced to the binary decision (Dropout iff its top class is Dropout); its AUC uses the predicted Dropout probability. The binary majority baseline (always ``not dropout'') has accuracy .679, macro F1 .404 and zero dropout recall. Binary accuracy is not comparable with 3-class accuracy.}
+  \label{tab:bin}
+\end{table*}
+Our proposal named merging Enrolled and Graduate as a fallback, and Enrolled causes most of the errors in Section~\ref{sec:err}, so we tested it. We kept the same split and tuned hyperparameters, and class weights; the binary majority baseline now reaches 67.9\% accuracy, so binary and 3-class accuracy cannot be compared directly. Table~\ref{tab:bin} shows that all models again beat the baseline at every stage, with gradient boosting reaching 70.7\%, 82.6\% and 86.0\% accuracy at Stages~1--3 (macro F1 0.69, 0.80, 0.84) and repeated cross-validated macro F1 of 0.685, 0.822 and 0.844 (the majority baseline's is 0.404). The stage pattern is the same as before: a small gain from enrollment data alone and a large one after semester~1. The random forest and logistic regression are again within about 0.01 of boosting in repeated cross-validation, so no model is clearly best.
+
+The main benefit is the operating point, not new information. Compared with the 3-class model reduced to the same decision, binary gradient boosting finds more dropouts (recall 0.69 versus 0.54 at Stage~1, 0.75 versus 0.67 at Stage~2 and 0.80 versus 0.70 at Stage~3) at the cost of precision (for example 0.77 versus 0.84 at Stage~3), and it improves dropout F1 slightly at each stage (0.60 versus 0.56, 0.74 versus 0.73, 0.79 versus 0.77). The area under the ROC curve is almost the same (0.915 versus 0.908 at Stage~3), meaning the two models rank students almost equally well; the 3-class model could also reach similar recall by lowering its threshold (Table~\ref{tab:thr}). So the binary formulation is a more natural fit for an advisor who only needs to know whom to contact, and it removes the ambiguity of Enrolled, but it does not reveal new signal. Stage~1 remains weak (AUC 0.77, only about 53\% of flagged students are real dropouts).
+
 \subsection{Calibration}
 We checked the reliability of the predicted Dropout probability on the test set with 8 quantile bins (Figure~\ref{fig:cal}). The mean absolute gap between predicted and observed frequency across bins is 0.028, 0.023 and 0.029 at Stages~1--3, so the probabilities are reasonably trustworthy even though we use class weights, which normally distort probabilities. With 885 students the curve is noisy, and we did not apply a recalibration step.
 
@@ -282,6 +310,7 @@ We planned seven items in the progress report. Table~\ref{tab:plan} compares the
     Repeat CV with seeds, intervals & 5$\times$5 CV, mean $\pm$ std (no formal CIs) \\
     SMOTE, engineered features, macro ablation & Done \\
     Calibration & Checked; not recalibrated \\
+    Binary fallback (proposal) & Added in final (Sec.~\ref{sec:bin}) \\
     Fairness, proxy test, Nationality experiment & Group-wise checks done; proxy test and Nationality experiment not done \\
     \bottomrule
   \end{tabular}
@@ -289,7 +318,7 @@ We planned seven items in the progress report. Table~\ref{tab:plan} compares the
   \label{tab:plan}
 \end{table}
 
-We followed through on most of the plan, and the changes were mostly about scope. We did \emph{not} re-tune hyperparameters for the new experiments, so that the comparison to the progress report stays clean and because refitting reproduced the earlier numbers; the cost is that the engineered-feature and SMOTE experiments might look slightly better with their own tuning. We used permutation importance instead of SHAP, which was enough to answer the TA's question about why Stage~2 gives most of the gain, and we did not get to the proxy-feature test or the secondary Nationality experiment; the group-wise results (Section~\ref{sec:err}) show why they would be worth doing. The plan changed in one more way: several of the planned improvements (engineered features, SMOTE) turned out not to help, which shifted our emphasis from trying to raise macro F1 to understanding the errors and the recall/precision trade-off.
+We followed through on most of the plan, and the changes were mostly about scope. We did \emph{not} re-tune hyperparameters for the new experiments, so that the comparison to the progress report stays clean and because refitting reproduced the earlier numbers; the cost is that the engineered-feature and SMOTE experiments might look slightly better with their own tuning. We used permutation importance instead of SHAP, which was enough to answer the TA's question about why Stage~2 gives most of the gain, and we did not get to the proxy-feature test or the secondary Nationality experiment; the group-wise results (Section~\ref{sec:err}) show why they would be worth doing. We also added the binary Dropout-versus-not-dropout experiment, which was in the proposal as a fallback but not in the progress-report plan, because the error analysis showed that Enrolled causes most errors. The plan changed in one more way: several of the planned improvements (engineered features, SMOTE) turned out not to help, which shifted our emphasis from trying to raise macro F1 to understanding the errors and the recall/precision trade-off.
 
 %% ---------------------------------------------------------------- 7
 \section{Error Analysis}
@@ -379,7 +408,7 @@ We analyze test predictions of gradient boosting, the model with the best valida
 
 \paragraph{Strengths and weaknesses} The model is good at identifying graduates and clear-cut dropouts once academic performance is observed (Stage~3 precision for Dropout 0.84, Graduate 0.87), and its probabilities are fairly well calibrated. It is weak at the Enrolled class (Stage~3 precision 0.44, recall 0.69), at students whose outcome is not visible in performance or fee data, and at Stage~1 in general, where macro F1 is only 0.51.
 
-\paragraph{What we would do next} (1)~Treat Enrolled differently: merge it with Graduate (the binary fallback from our proposal), or predict ``at risk'' versus ``not at risk'', which fits how an advisor would use the output and removes the label ambiguity. (2)~Collect or add information on students who drop out despite passing courses (for example financial or engagement data), since the current features cannot explain them. (3)~Use native categorical encodings and tune hyperparameters again for engineered features. (4)~Train with a fairness-aware objective or per-group thresholds, now that the group-wise errors are measured, and check proxy features for Nationality. (5)~Evaluate on more than one split, for example a different cohort or year, to check whether the stage effect transfers.
+\paragraph{What we would do next} (1)~Build on the binary formulation (Section~\ref{sec:bin}), which fits how an advisor would use the output and removes the Enrolled ambiguity but did not add new signal; a better definition of ``at risk'' for Enrolled students (for example using later outcomes if the data had them) would help more. (2)~Collect or add information on students who drop out despite passing courses (for example financial or engagement data), since the current features cannot explain them. (3)~Use native categorical encodings and tune hyperparameters again for engineered features. (4)~Train with a fairness-aware objective or per-group thresholds, now that the group-wise errors are measured, and check proxy features for Nationality. (5)~Evaluate on more than one split, for example a different cohort or year, to check whether the stage effect transfers.
 
 %% ---------------------------------------------------------------- Team
 \section*{Team Contributions}
